@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #f4f6f1;
+  --color-surface: #ffffff;
+  --color-ink: #10212c;
+  --color-ink-muted: #53646d;
+  --color-court: #0f4c75;
+  --color-court-deep: #082d45;
+  --color-court-tint: #e3eef4;
+  --color-ball: #ddf247;
+  --color-ball-pressed: #cadf35;
+  --color-line: #d3ddd7;
+  --color-line-strong: #a7b7b0;
+  --color-success: #146c43;
+  --color-success-tint: #e2f3ea;
+  --color-danger: #b42318;
+  --color-danger-tint: #fde8e4;
+
+  --font-display: "Archivo Black", "Arial Black", sans-serif;
+  --font-sans: "Instrument Sans Variable", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --radius-sm: 2px;
+  --radius-base: 4px;
+  --radius-md: 8px;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-ball);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-court);
+    outline-offset: 2px;
+  }
+
+  a,
+  button,
+  input,
+  textarea,
+  select {
+    touch-action: manipulation;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  code,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pressable {
+    transition:
+      background-color 120ms ease-out,
+      border-color 120ms ease-out,
+      color 120ms ease-out,
+      opacity 120ms ease-out,
+      transform 120ms ease-out;
+  }
+
+  .pressable:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .on-court :focus-visible {
+    outline-color: var(--color-ball);
+  }
+
+  .break-anywhere {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+}
