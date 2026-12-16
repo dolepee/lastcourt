@@ -73,7 +73,23 @@ All amounts are integer stroops internally; no floating-point money math.
 **Demo race:** https://lastcourt-five.vercel.app/demo
 
 <!-- LIVE_EVIDENCE_START -->
-_Production testnet evidence is recorded below after the final deployment seed and end-to-end run._
+Recorded against the live production deployment on **Stellar testnet**, 2026-12-16 (all hashes verifiable on any testnet Horizon, e.g. `https://horizon-testnet.stellar.org/transactions/<hash>`):
+
+| What | Slot | Transaction | Ledger | Result |
+|------|------|-------------|--------|--------|
+| Lock created for the **open slot** visitors can still join | [`818981d0f8`](https://lastcourt-five.vercel.app/slots/818981d0f8) | [`8f362eaa…c9ed6c`](https://horizon-testnet.stellar.org/transactions/8f362eaa080976226b56c6c863bd56b67e29f2f5297a4f8b181e81dc0bc9ed6c) | 6283312 | 1-stroop lock, Group A 1/4 (Tobi), Group B 1/4 (Zainab) |
+| **Demo race** winner (Group A) | [`8556707a3f`](https://lastcourt-five.vercel.app/slots/8556707a3f) | [`bcb8bb18…3df4d`](https://horizon-testnet.stellar.org/transactions/bcb8bb18bde090217b4a774bb5b89022d02f1d840f423c2275b5d9528ce3df4d) | 6283310 | 5 ops applied: lock claimed, 4 players paid 12 XLM each to venue |
+| Demo race loser (Group B) | [`8556707a3f`](https://lastcourt-five.vercel.app/slots/8556707a3f/g/B) | [`3fd1a351…2372e`](https://horizon-testnet.stellar.org/transactions/3fd1a351186fd5878ebf194fb495f4ac4fdd25044a28610c8ab02ea89862372e) | failed | `tx_failed` / `op_does_not_exist` on the claim — 0 XLM charged to Group B |
+| **Production e2e** lock | [`334616f64f`](https://lastcourt-five.vercel.app/slots/334616f64f) | [`eaa694f4…9b0d`](https://horizon-testnet.stellar.org/transactions/eaa694f4e586133a8a7bc8ff754320c43461e038f799a93a006354969cce9b0d) | 6283334 | 1 stroop, sole claimant = claim agent, hash memo = terms hash |
+| Production e2e winner (Group A) | [`334616f64f`](https://lastcourt-five.vercel.app/slots/334616f64f/g/A) | [`1df4b910…80afc`](https://horizon-testnet.stellar.org/transactions/1df4b910ebd67de26f7feb4bda4a5a7a89ee692d69b7117856a0e085b8780afc) | 6283353 | 5 ops applied; Group B raced simultaneously and was settled `not_submitted` |
+
+Production e2e assertions that passed (`scripts/e2e-local.mjs`): lock verified on Horizon (amount, sole claimant, memo); both unsigned checkouts verified (claim + 4 direct payments + terms memo + timebounds); forged and wrong-seat signatures rejected (400 `invalid_signature`) with state unchanged; concurrent fourth signatures produced one winner and one clean loss; exact testnet balance deltas — **4 winning players −12 XLM each, 4 losing players 0, venue +48 XLM, claim agent +1 stroop**; lock balance gone (`404`).
+
+The local end-to-end run additionally exercises the case where **both** fully signed transactions reach Horizon: Group A won in ledger 6283058 ([`9301e2d7…68e3`](https://horizon-testnet.stellar.org/transactions/9301e2d707a0962641c0ab5170e7bea8c1ff3a21b8badf7a7a20e61442f368e3)) and Group B's transaction was included and rejected `op_does_not_exist` in ledger 6283058's race ([`efcee63a…4ff4`](https://horizon-testnet.stellar.org/transactions/efcee63a29296b28c1d0da71f77c37cdcd7c71215363af4d679c482f52994ff4)) — with the same exact balance assertions.
+
+Open-slot details: lock balance `00000000c805ec2ae4e7941175fa8d407ea1c4cf7e2f5b024c8a354e1cff438727913b14`, terms hash `f0a3ddd0dc28f5a802d6c29eb22cbeebdf335cd55ffaedb54ad941bed9296830`; the slot is a live testnet lock you can still race for until it settles.
+
+The original protocol spike evidence (race, reversed order, underfunded rollback, expiry, tampered amount, duplicate replay) is in `spike/spike-evidence.json` locally; see `spike/README.md`.
 <!-- LIVE_EVIDENCE_END -->
 
 The production deployment uses a private **Vercel Blob** store for slot/group state (ETag conditional writes for optimistic concurrency across serverless instances); local development uses JSON files under `.data/`. Test XLM funding on the public deployment comes from Stellar Friendbot with a small server-side testnet funder as fallback.
