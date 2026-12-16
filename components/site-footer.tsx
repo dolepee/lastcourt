@@ -12,13 +12,13 @@ export function SiteFooter() {
             <span className="font-display text-base leading-none">Last Court</span>
           </div>
           <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-ink-muted">
-            Last Court runs on the Stellar testnet as a working demo. Every amount shown is free test XLM — it is
-            worth nothing and cannot be exchanged. The settlement rules use native Stellar primitives only.
+            Last Court runs on the Stellar testnet as a working demo. Test XLM and club credits have no real value. The prototype is
+            for practice only. No real venue is connected.
           </p>
         </div>
         <div className="flex flex-col gap-2 text-sm md:items-end">
           <div className="flex flex-wrap gap-x-5 gap-y-1 md:justify-end">
-            <Link href="/#board" className="pressable inline-flex min-h-11 items-center font-semibold text-ink hover:text-court">
+            <Link href="/board" className="pressable inline-flex min-h-11 items-center font-semibold text-ink hover:text-court">
               Court board
             </Link>
             <Link href="/demo" className="pressable inline-flex min-h-11 items-center font-semibold text-ink hover:text-court">

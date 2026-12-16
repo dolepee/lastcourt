@@ -1,23 +1,57 @@
 # Last Court
 
-**One cancelled padel court. Two groups of four. One atomic Stellar transaction decides who gets it. The losing group pays nothing.**
+**Refill a late cancellation. Give the original booker one club credit when the court resells.**
 
-Live demo (Stellar testnet): **https://lastcourt-five.vercel.app**  
-Repository: **https://github.com/dolepee/lastcourt**
+At the fictional Harbour Padel Club, Amara paid 4 test XLM for Court 2 and can no longer play. Two groups of four are on standby. Each person approves their own share in advance. The desk releases both checkouts together. Stellar selects one successful checkout. Clicking sooner gives no priority.
 
-> Everything here runs on **Stellar testnet** with free test XLM that is worth nothing. No mainnet keys, no real money, no investment product.
+## Run the refill
+
+From this checkout with Node 24+ and npm, run the following commands. Setup generates throwaway testnet keys. Skip the bootstrap command if you already have a configured `.env.local`. The refill uses `DEMO_MASTER_SECRET`, Stellar testnet Horizon and Friendbot. An internet connection is required for new bookings.
+
+~~~sh
+npm ci
+node scripts/bootstrap-env.mjs
+npm run dev
+~~~
+
+Open [the home page](http://localhost:3000). Select **Join the standby group**, then **Approve 1 test XLM**. No wallet extension is required. You can withdraw before release. Act as the desk, select **Release court to both groups**, then confirm. Expand **Stellar testnet receipts** to inspect the original payment, both checkouts and the original booker’s account.
+
+Each rehearsal has its own booking, account set and single-use slot marker. The same browser restores the current rehearsal. One player signs with a fresh browser key. The server controls the other seven test players, original booker, club and fee relays. The user plays both the player and desk roles. The cancellation request is a scenario assumption. No real venue, calendar, mainnet funds, customer usage or redemption is represented. One testnet COURT represents a future session in this prototype and has no cash value.
+
+## Why the credit happens once
+
+- **Original booking.** One setup transaction creates the test accounts, records the booker’s payment, establishes a COURT trustline capped at one unit and creates a one-stroop marker that only the club desk can claim. The credit balance starts at zero.
+- **Before opening.** Both groups sign separate time-limited checkouts. The browser checks the roster, payment amounts, venue, slot, deadline and credit recipient. The desk withholds its signature until release. Approvals expire 20 minutes after setup begins. No player balance is reserved.
+- **At release.** Both group transactions attempt the same marker claim, four direct payments of 1 test XLM each and a transfer of 1 COURT from the issuer to the original booker. All six operations succeed or all roll back. The relay pays the network fee even on an included failure. A rejected credit also blocks the resale.
+- **After release.** The service persists release intent before submission. Recovery uses the same signed hashes. A receipt lookup plus a matching issuer and one-unit booker balance are required to show success. An unavailable receipt stays pending. The ledger prevents a second sale against the same marker, even with fresh signatures. A trusted club still controls issuance and physical inventory. A club could create a new marker for the same physical time outside the prototype.
+
+## Verify the testnet results
+
+Run `npm test` to check the signed envelopes, operation sources, payment amounts, recipient, marker, memo and archived result codes offline. Run `VERIFY_HORIZON=1 npm test -- tests/receipts.test.ts` to compare all 12 archived records with public Horizon while available. With a configured local endpoint, use `VERIFY_HORIZON=1 node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/receipts.test.ts`. The balance snapshots in the retry fixture are local observations. These checks make no payments. Offline copies alone cannot certify ledger inclusion.
+
+| Exercise | Testnet result |
+| --- | --- |
+| Desktop browser, ledger 6283806 | [Original payment](https://horizon-testnet.stellar.org/transactions/1b95094a8aa8ea25120c3401757b2424ad0dc2fe4f6580a171b13b830249ede2), [B won](https://horizon-testnet.stellar.org/transactions/9a44019898422b2d891988e10c5d58e21c15aa29ea5e2ea896bd5f4e5d5ad308), [A lost](https://horizon-testnet.stellar.org/transactions/8b564b2859a6306d070a01a28626d870a741c5feb917391023c017782631b9d0). Both groups appeared in the same ledger. [Booker account](https://horizon-testnet.stellar.org/accounts/GA5IRYSF77CWT7S5T6XFNYGFNSOZQT5KYAYUSB4SVM2DTOD2I2D3JZYR) received 1 COURT. |
+| Retry and replay | [A won](https://horizon-testnet.stellar.org/transactions/52ac59ef032f41e4da991f1ed795d79b030203e35b6ff6641d823bb719dfde5e). Replaying the winner returned its original hash. [B’s fresh signed attempt](https://horizon-testnet.stellar.org/transactions/e774572a6627bc12b24c4650075fbcf375b1db2c16a6bd7a3a2006318d1e3457) failed. The credit stayed at one. |
+| Credit failure | The booker’s trustline was removed for a controlled failure. [A’s last operation failed](https://horizon-testnet.stellar.org/transactions/c9a5b8a1fdea7cbd9671a3a32399859ca05eecdb66fa07c02e5c2ef4bd5639b9). All payments rolled back. After restoring the line, [B booked the same slot](https://horizon-testnet.stellar.org/transactions/95dff8c6e3abcb28f3392ddc0f3119f2a5f1035c800fe83fc6124c490cde7859). |
+
+The new refill lives in `app/page.tsx`, `components/refill.tsx`, `lib/refill/` and `app/api/refill/route.ts`. The JSON API accepts prepare, approve, withdraw, release and check actions. Keep the browser’s random session token private. It controls this practice desk. The hosted links below describe an earlier build.
 
 ---
+
+## Earlier court board and race
+
+The separate `/board`, `/slots` and `/demo` flows below demonstrate the original five-operation group checkout. They do not issue club credit.
 
 ## The problem
 
 A padel club cancels a court for an evening session. The venue wants to fill it, and players want the slot — but a court booking needs **four players paying together**. Today that means one captain fronts the money, chases four friends for Venmo/cash, and eats the loss when one drops out. Meanwhile the venue has no simple way to release a cancelled slot to *competing* groups without double-booking it or handling refunds.
 
-Last Court turns a released court into a **single-use on-chain lock** that any group of four can race for. The first group to assemble four player-signed payments in one atomic Stellar transaction wins the court and pays the venue directly. Everyone else is rolled back by the Stellar ledger — no charge, no refund flow, no custody.
+Last Court turns a released court into a **single-use on-chain lock** that any group of four can race for. Only the group whose checkout successfully consumes the marker wins the court and pays the venue directly. Click order gives no priority. Everyone else is rolled back by the Stellar ledger — no charge, no refund flow, no custody.
 
 ## What happens on-chain
 
-There is **no Soroban contract** and no custom token. The whole mechanism is Stellar Classic transactions and a native XLM claimable balance.
+The earlier board uses no Soroban contract or custom token. The whole mechanism is Stellar Classic transactions and a native XLM claimable balance.
 
 ### 1. The venue releases a slot
 
@@ -66,7 +100,7 @@ Once all four valid signatures are collected, the server adds the fee-channel si
 
 All amounts are integer stroops internally; no floating-point money math.
 
-## Live deployment & testnet receipts
+## Earlier deployment and board receipts
 
 **App:** https://lastcourt-five.vercel.app  
 **Health check:** https://lastcourt-five.vercel.app/api/health (`network: testnet`, `storage: blob`)  
@@ -89,15 +123,15 @@ The local end-to-end run additionally exercises the case where **both** fully si
 
 Open-slot details: lock balance `00000000c805ec2ae4e7941175fa8d407ea1c4cf7e2f5b024c8a354e1cff438727913b14`, terms hash `f0a3ddd0dc28f5a802d6c29eb22cbeebdf335cd55ffaedb54ad941bed9296830`; the slot is a live testnet lock you can still race for until it settles.
 
-The original protocol spike evidence (race, reversed order, underfunded rollback, expiry, tampered amount, duplicate replay) is in `spike/spike-evidence.json` locally; see `spike/README.md`.
+See `spike/README.md` for the earlier experiments.
 <!-- LIVE_EVIDENCE_END -->
 
 The production deployment uses a private **Vercel Blob** store for slot/group state (ETag conditional writes for optimistic concurrency across serverless instances); local development uses JSON files under `.data/`. Test XLM funding on the public deployment comes from Stellar Friendbot with a small server-side testnet funder as fallback.
 
-## Try it in 60 seconds (no wallet install needed)
+## Try the earlier race
 
 1. Open **https://lastcourt-five.vercel.app/demo** and press **Run the live race**. The server creates a real testnet slot, fills two groups of four with eight distinct testnet keys, collects eight real signatures, submits both fully signed transactions at once, and shows the winning and losing transaction hashes. One group wins; the other is rolled back and charged 0.
-2. Open the seeded open slot from the homepage court board. It already has players in both lanes.
+2. Open the seeded open slot from the court board. It already has players in both lanes.
 3. Open a lane with an open seat and take it with **New test wallet** — the browser creates a burner keypair, funds it with free test XLM from Friendbot, and takes the seat.
 4. On the same device, use **Add another test player in this browser** until all four seats are filled. Each seat gets its own separate wallet and address.
 5. Sign once for each seat (the demo can hold several seats in one browser). When the fourth signature arrives, the checkout is submitted automatically. If the other group already won, the page shows the rollback receipt: **0 XLM charged**.
@@ -146,7 +180,7 @@ The seed and e2e scripts print transaction hashes and write a JSON summary local
 | `CLAIM_AGENT_SECRET` | yes | Server-held testnet key that owns every slot lock's claimable balance. Claims op 0 and receives the 1 stroop back; never receives player payments. |
 | `CHANNEL_MASTER_SECRET` | yes | Derives one testnet fee-channel key per group via HMAC-SHA256. Pays network fees only; never receives player payments. |
 | `FUNDER_SECRET` | recommended | Testnet account used to create/fund accounts when Friendbot is unavailable and to send 200 test XLM top-ups. Funded by Friendbot on first use. |
-| `DEMO_MASTER_SECRET` | optional | Enables the scripted live race at `/demo` by deriving nine testnet demo actors (venue + 8 players). Leave empty to disable `/api/demo/race`. |
+| `DEMO_MASTER_SECRET` | required for refill | Derives refill accounts and enables the scripted live race at `/demo` by deriving nine testnet demo actors (venue + 8 players). Leave empty to disable `/api/demo/race`. |
 | `HORIZON_URL` | no | Defaults to `https://horizon-testnet.stellar.org`. |
 | `FRIEND_URL` | no | Defaults to `https://friendbot.stellar.org`. |
 | `BLOB_READ_WRITE_TOKEN` | production | Private Vercel Blob store token. When absent, the app stores JSON documents in `.data/` on the local filesystem. |
@@ -159,7 +193,7 @@ The seed and e2e scripts print transaction hashes and write a JSON summary local
 
 1. Create a Vercel project for the repo (Next.js framework preset; Node 20.9+).
 2. Create a **private** Vercel Blob store and connect it to the project in production/preview/development so `BLOB_READ_WRITE_TOKEN` is injected.
-3. Set `CLAIM_AGENT_SECRET`, `CHANNEL_MASTER_SECRET`, `FUNDER_SECRET`, and optionally `DEMO_MASTER_SECRET` (fresh random Stellar secret keys; testnet only).
+3. Set `CLAIM_AGENT_SECRET`, `CHANNEL_MASTER_SECRET`, `FUNDER_SECRET`, and `DEMO_MASTER_SECRET` (fresh random Stellar secret keys; testnet only).
 4. Deploy, then verify `https://<your-domain>/api/health` reports `"storage":"blob"`.
 5. Optionally run `npm run seed -- --base=https://<your-domain>` and `npm run e2e -- --base=https://<your-domain>` to create live on-chain proof.
 
@@ -201,7 +235,8 @@ The API/on-chain end-to-end script (`scripts/e2e-local.mjs`) exercises a running
 
 ```
 app/
-  page.tsx                         Court board (home) with live slots and race receipts
+  page.tsx                         Cancellation refill (home)
+  board/page.tsx                   Earlier court board and race receipts
   slots/new/page.tsx               Publish a released slot
   slots/[id]/page.tsx              Public slot board and lane links
   slots/[id]/g/[group]/page.tsx    Group room: seats, join, checkout, sign, send, receipts
@@ -262,7 +297,7 @@ DESIGN.md                          Design tokens and interface rules
 - **Terms are bound on-chain.** The lock memo and every group checkout memo contain the SHA-256 of the canonical terms, including the balance ID, venue address, court, start time, price, and slot ID.
 - **Burner keys stay in the browser.** New test wallets are generated client-side and stored only in `localStorage`; their secrets are never sent to the server. Freighter signs through the extension. The demo actor keys and server keys are derived from environment secrets and never sent to clients.
 - **No secrets in the repo.** `.env.local`, data files, and SPIKE generated keys are git-ignored. `.env.example` documents the variables without values.
-- **Bounded inputs.** Slot creation validates venue/court lengths, start time (future, within 180 days), price (0.1–1,000 XLM, up to 7 decimals), and Stellar public keys. Notes are capped at 240 characters. Join names are 1–24 characters. Funding and demo endpoints are rate-limited per process.
+- **Bounded inputs.** Slot creation validates venue/court lengths, start time (future, within 180 days), price (0.1–1,000 XLM, up to 7 decimals), and Stellar public keys. Notes are capped at 240 characters. Join names are 1–24 characters. The legacy demo has a per-process cooldown. The refill is intended for local testing. Set resource limits before exposing the setup endpoint publicly.
 - **Known limits.** The app is a hackathon prototype on testnet: there is no mainnet deployment, no venue authentication/KYC, no production-grade distributed rate limiting (limits are per serverless instance), and no fiat on/off-ramp. Live state depends on the Vercel Blob store's availability. Stellar testnet Friendbot can be rate-limited; the deploy includes a small funder fallback for that case. This is not financial or legal advice, and no real-money use is intended.
 
 ## License

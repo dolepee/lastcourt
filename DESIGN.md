@@ -70,52 +70,46 @@ rounded:
   full: 999px
 components:
   page-shell:
-    maxWidth: 1200px
-    background: "{colors.canvas}"
-    text: "{colors.ink}"
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
   match-board:
-    background: "{colors.court}"
-    text: "{colors.surface}"
-    border: "{colors.court-deep}"
-    radius: "{rounded.base}"
+    backgroundColor: "{colors.court}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.base}"
   panel:
-    background: "{colors.surface}"
-    border: "{colors.line}"
-    radius: "{rounded.base}"
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.base}"
   button-primary:
-    background: "{colors.ball}"
-    text: "{colors.ink}"
-    radius: "{rounded.base}"
+    backgroundColor: "{colors.ball}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.base}"
     typography: "{typography.body-sm}"
   button-secondary:
-    background: "{colors.surface}"
-    text: "{colors.ink}"
-    border: "{colors.line-strong}"
-    radius: "{rounded.base}"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.base}"
     typography: "{typography.body-sm}"
   seat-open:
-    background: "{colors.court-tint}"
-    text: "{colors.court}"
-    border: "{colors.line-strong}"
-    radius: "{rounded.base}"
+    backgroundColor: "{colors.court-tint}"
+    textColor: "{colors.court}"
+    rounded: "{rounded.base}"
   seat-filled:
-    background: "{colors.surface}"
-    text: "{colors.ink}"
-    border: "{colors.line-strong}"
-    radius: "{rounded.base}"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.base}"
   seat-won:
-    background: "{colors.ball}"
-    text: "{colors.ink}"
-    radius: "{rounded.base}"
+    backgroundColor: "{colors.ball}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.base}"
   status-live:
-    background: "{colors.ball}"
-    text: "{colors.ink}"
-    radius: "{rounded.full}"
+    backgroundColor: "{colors.ball}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.full}"
 ---
 
 ## Overview
 
-Last Court is a padel club's released-cancellation board. A venue publishes one court slot; two groups of four can assemble and sign without fronting a captain's money. The interface should feel like a club noticeboard crossed with a live match scorecard: flat court-blue panels, white court lines, one optic-ball accent, and clear numeric booking facts.
+Last Court is a padel club's released-cancellation board. A venue prepares one cancellation. Groups can approve before the desk opens the slot. Only the winning group pays, and the original booker receives a club credit when the resale settles. The interface should feel like a club noticeboard crossed with a live match scorecard: flat court-blue panels, white court lines, one optic-ball accent, and clear numeric booking facts.
 
 ## Colors
 
@@ -139,6 +133,10 @@ Panels and buttons use crisp 4px corners (`rounded.base`), with 2px used only fo
 - `panel` groups a single task (a group, a receipt, a form section) and never nests inside another panel without a clear section break.
 - `button-primary` is the only ball-yellow filled button per view. Secondary actions use `button-secondary`; destructive actions require an explicit confirmation step.
 - `seat-open` is a dashed or lighter court-tint slot waiting for a player; `seat-filled` shows a joined player; `seat-won` marks the winning group.
+
+- On the cancellation board, pair approval status with the player’s exact share and expiry. Keep the original booker’s credit visible throughout. Mark it issued only after checking the balance.
+- Separate player approval from the desk’s release action. State that Stellar determines the winner and click order gives no priority.
+- Use the shared line color for panel borders and the stronger line for secondary buttons and unfilled seats. Use the deep court edge around the match board.
 
 ## Do's and Don'ts
 

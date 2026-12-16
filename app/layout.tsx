@@ -9,11 +9,11 @@ import { SiteFooter } from '@/components/site-footer';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Last Court — one released padel court, settled atomically',
+    default: 'Last Court — Refill a cancelled court',
     template: '%s · Last Court',
   },
   description:
-    'A padel club releases one cancelled court. Two groups of four race to fill it with one atomic Stellar checkout. Winners pay the venue directly; the losing group is charged nothing. Free Stellar testnet demo.',
+    'Approve your share before release. One group pays, and the original booker gets one club credit on resale. Stellar testnet only.',
   applicationName: 'Last Court',
 };
 
@@ -26,7 +26,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="flex min-h-screen flex-col bg-canvas font-sans text-ink">
+      <body className="flex min-h-dvh flex-col bg-canvas font-sans text-ink">
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-base focus:bg-ball focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink"

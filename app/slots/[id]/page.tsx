@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     if (!slot) return { title: 'Court not found' };
     return {
       title: `${slot.court} at ${slot.venueName}`,
-      description: `${slot.court} released at ${slot.venueName}. Two groups of four compete on Stellar testnet; the first atomic checkout wins the court and the loser pays nothing.`,
+      description: `${slot.court} released at ${slot.venueName}. Two groups of four compete on Stellar testnet; one group wins the court and the other pays nothing.`,
     };
   } catch {
     return { title: 'Released court' };

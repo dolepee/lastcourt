@@ -211,7 +211,7 @@ export function SlotLive({ initialSlot }: { initialSlot: SlotRecord }) {
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-4 pt-5 md:px-8 md:pt-7">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <Link
-          href="/"
+          href="/board"
           className="pressable inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink"
         >
           <ArrowRight aria-hidden="true" className="h-4 w-4 rotate-180" />

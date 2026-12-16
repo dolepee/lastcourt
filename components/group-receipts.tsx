@@ -248,7 +248,7 @@ export function WinReceipt({
         ) : null}
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <Link href="/" className={btnPrimary}>
+          <Link href="/board" className={btnPrimary}>
             Back to the court board
             <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </Link>
@@ -425,7 +425,7 @@ export function LostReceipt({
         </dl>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <Link href="/" className={btnPrimary}>
+          <Link href="/board" className={btnPrimary}>
             Back to the court board
             <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </Link>
