@@ -11,7 +11,8 @@
     "test": "vitest run",
     "setup:testnet": "node scripts/setup-testnet.mjs",
     "seed": "node scripts/seed.mjs",
-    "e2e": "node scripts/e2e-local.mjs"
+    "e2e": "node scripts/e2e-local.mjs",
+    "e2e:refill": "node scripts/e2e-refill.mjs"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "5.3.1",
