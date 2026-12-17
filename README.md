@@ -34,8 +34,12 @@ Run `npm test` to check the signed envelopes, operation sources, payment amounts
 | Desktop browser, ledger 6283806 | [Original payment](https://horizon-testnet.stellar.org/transactions/1b95094a8aa8ea25120c3401757b2424ad0dc2fe4f6580a171b13b830249ede2), [B won](https://horizon-testnet.stellar.org/transactions/9a44019898422b2d891988e10c5d58e21c15aa29ea5e2ea896bd5f4e5d5ad308), [A lost](https://horizon-testnet.stellar.org/transactions/8b564b2859a6306d070a01a28626d870a741c5feb917391023c017782631b9d0). Both groups appeared in the same ledger. [Booker account](https://horizon-testnet.stellar.org/accounts/GA5IRYSF77CWT7S5T6XFNYGFNSOZQT5KYAYUSB4SVM2DTOD2I2D3JZYR) received 1 COURT. |
 | Retry and replay | [A won](https://horizon-testnet.stellar.org/transactions/52ac59ef032f41e4da991f1ed795d79b030203e35b6ff6641d823bb719dfde5e). Replaying the winner returned its original hash. [B’s fresh signed attempt](https://horizon-testnet.stellar.org/transactions/e774572a6627bc12b24c4650075fbcf375b1db2c16a6bd7a3a2006318d1e3457) failed. The credit stayed at one. |
 | Credit failure | The booker’s trustline was removed for a controlled failure. [A’s last operation failed](https://horizon-testnet.stellar.org/transactions/c9a5b8a1fdea7cbd9671a3a32399859ca05eecdb66fa07c02e5c2ef4bd5639b9). All payments rolled back. After restoring the line, [B booked the same slot](https://horizon-testnet.stellar.org/transactions/95dff8c6e3abcb28f3392ddc0f3119f2a5f1035c800fe83fc6124c490cde7859). |
+| Live production e2e via Vercel Blob, setup ledger 6293492 | [Original booking](https://horizon-testnet.stellar.org/transactions/9b525236c683d4839dc1c200c26bcb5eb64cb2ac14cd487e5b28795b74c91b0d) created booking `32352a217d12` with marker `00000000c8b65ca8581c3dc346332f16a72cb15fe628a25849dc8ef3b46581b998689b4e` and terms hash `784b4b56976377828fcd313c061e76315d41a13af6598eb31962bf71be8094d1`. In ledger 6293499, [A won](https://horizon-testnet.stellar.org/transactions/b0eb0ca99e8b1b191ee078ba7fe7d40a68aa0c0b91c12cbd8cc685ddb918bde0) and [B lost](https://horizon-testnet.stellar.org/transactions/46538411466170f36cff204d74e2efdc950fb3ce9b888c71a3c41c99b287cd79) (`claimClaimableBalanceDoesNotExist`). [Booker account](https://horizon-testnet.stellar.org/accounts/GCZS7FDNFVMQBERQAXJB767MWBA6MEDSPHIDHN2ULC7PJL3POH46ORO7) received 1 COURT; exact measured deltas: four winning players −1 XLM, four losing players 0, venue +4 XLM, both relays −600 stroops, booker native balance 0. Reproduce with `npm run e2e:refill -- --base=https://lastcourt-five.vercel.app`. |
 
-The new refill lives in `app/page.tsx`, `components/refill.tsx`, `lib/refill/` and `app/api/refill/route.ts`. The JSON API accepts prepare, approve, withdraw, release and check actions. Keep the browser’s random session token private. It controls this practice desk. The hosted links below describe an earlier build.
+**Live app:** https://lastcourt-five.vercel.app (Stellar testnet, private Vercel Blob storage)  
+**Health check:** https://lastcourt-five.vercel.app/api/health
+
+The refill lives in `app/page.tsx`, `components/refill.tsx`, `lib/refill/` and `app/api/refill/route.ts`. The JSON API accepts prepare, approve, withdraw, release and check actions. Keep the browser’s random session token private. It controls this practice desk. The earlier court board and race remain available at `/board`, `/slots/…` and `/demo`.
 
 ---
 
@@ -100,7 +104,7 @@ Once all four valid signatures are collected, the server adds the fee-channel si
 
 All amounts are integer stroops internally; no floating-point money math.
 
-## Earlier deployment and board receipts
+## Earlier court-board deployment and receipts
 
 **App:** https://lastcourt-five.vercel.app  
 **Health check:** https://lastcourt-five.vercel.app/api/health (`network: testnet`, `storage: blob`)  
@@ -167,7 +171,10 @@ Optional — populate the board with live testnet proof and test data:
 # Run one live race and create an open slot with one player in each lane
 npm run seed -- --base=http://localhost:3000
 
-# Full API + on-chain end-to-end test (winner, loser rollback, forged signature rejection, balances)
+# Full API + on-chain end-to-end test for the refill home page (approval, withdrawal, release, receipts, balances, booker credit)
+npm run e2e:refill -- --base=http://localhost:3000 --out=.data/refill-e2e-evidence.json
+
+# Full API + on-chain end-to-end test for the earlier court-board race
 npm run e2e -- --base=http://localhost:3000 --out=.data/e2e-evidence.json
 ```
 
@@ -202,13 +209,19 @@ No build-time secrets are needed. The app has no database migrations: slot docum
 ## Tests and verification
 
 ```bash
-npm test            # Vitest unit tests: XLM/stroop math, terms hash, lock/group tx builders, signature checks
+npm test            # Vitest unit tests: refill checkout/credit checks, archived receipts, XLM/stroop math, terms hash, lock/group tx builders, signature checks
+VERIFY_HORIZON=1 npm test -- tests/receipts.test.ts   # also re-fetch all 12 archived receipts from Horizon (read-only)
 npm run typecheck   # TypeScript, no emit
 npm run build       # Next.js production build
+npm run e2e:refill -- --base=http://localhost:3000
 npm run e2e -- --base=http://localhost:3000
 ```
 
 The unit tests cover:
+
+- refill setup/checkout construction and validation: 15-operation setup (marker, booker trustline capped at 1, original 4 XLM payment), 6-operation checkout (shared marker claim, four player-sourced 1 XLM payments, one COURT to the original booker), signatures, withdrawal, expiry, and rejection of tampered terms;
+- reconciliation and recovery from delayed Horizon receipts without resubmitting or crediting twice, plus desk-authorization checks on the JSON API;
+- archived signed testnet receipts (`tests/receipts/`): envelope hash, every required signature, result codes, exact operation sources/amounts/recipients/memo, race in one ledger, retry/replay failure, and the no-trustline rollback followed by a successful sale;
 
 - exact XLM ↔ stroop parsing/formatting with 7-decimal Stellar precision and malformed-input rejection;
 - canonical terms hashing with fixed key order;
@@ -217,7 +230,9 @@ The unit tests cover:
 - signature extraction and rejection of forged/wrong-seat/tampered signatures;
 - transaction assembly with all four player signatures plus channel and claim-agent signatures, hash stability.
 
-The API/on-chain end-to-end script (`scripts/e2e-local.mjs`) exercises a running instance against Stellar testnet and asserts on Horizon state:
+The refill end-to-end script (`scripts/e2e-refill.mjs`, `npm run e2e:refill`) plays the browser player and desk against a running instance and Stellar testnet. It creates a fresh booking, verifies the 15-operation setup transaction on Horizon, decodes the unsigned Group A checkout, checks the negative paths (a public booking ID cannot authenticate the desk, release before approval fails, a forged approval is rejected), approves, withdraws, approves again, releases both groups, waits for and verifies both Horizon receipts and decoded result codes, confirms the marker is consumed and replay returns the same receipts, and asserts exact account deltas: four winning players −1 XLM, four losing players 0, venue +4 XLM, each relay −600 stroops fee, booker native balance unchanged, and booker COURT balance 0 → 1.0000000.
+
+The API/on-chain end-to-end script for the earlier race (`scripts/e2e-local.mjs`, `npm run e2e`) exercises a running instance against Stellar testnet and asserts on Horizon state:
 
 1. publishes a new slot and verifies the lock transaction and 1-stroop claimable balance on Horizon, including the terms-hash memo;
 2. funds and joins eight fresh testnet seat wallets (four per group);
@@ -241,10 +256,19 @@ app/
   slots/[id]/page.tsx              Public slot board and lane links
   slots/[id]/g/[group]/page.tsx    Group room: seats, join, checkout, sign, send, receipts
   demo/page.tsx                    Scripted live race
-  api/                             JSON API routes (slots, groups, join, sign, submit, refresh, demo, testnet fund/balances, health)
-components/                        Server and client UI (CourtDiagram, MatchBoard, GroupRoom, receipts, forms)
+  api/refill/route.ts              Refill JSON API (prepare, approve, withdraw, release, check)
+  api/                             Earlier board API routes (slots, groups, join, sign, submit, refresh, demo, testnet fund/balances, health)
+components/
+  refill.tsx                       Refill home: court board, approval, desk release dialog, receipts
+  …                                Earlier board UI (CourtDiagram, MatchBoard, GroupRoom, receipts, forms)
+lib/refill/
+  model.ts                         Offer, receipt and view types; canonical refill terms JSON
+  stellar.ts                       Setup tx (accounts, marker, trustline, original payment), two checkouts, release transactions
+  check.ts                         Independent full-envelope check used by browser and server before signing/releasing
+  service.ts                       prepare / authorize / reconcile / change, persisted release intent, Horizon recovery
+  client.ts                        Browser session, pre-sign envelope check, burner signing, API calls
 lib/stellar/
-  accounts.ts                      Server keys, per-group fee channel derivation, Friendbot/funder funding
+  accounts.ts                      Server keys, per-group fee channel derivation, demo actor keys, Friendbot/funder funding
   tx.ts                            Lock tx, group tx, signature verification, final assembly
   terms.ts                         Canonical terms JSON + SHA-256 memo
   network.ts                       Horizon helpers, retries, submit reconciliation, claiming-tx lookup
@@ -258,11 +282,18 @@ lib/client/
   wallets.ts                       Browser burner wallets, Freighter connector, client-side signing
   api.ts                           Fetch wrapper with typed API errors
 lib/shared/                        Types, stroop math, formatting, seat-state derivation
-scripts/                           bootstrap-env, setup-testnet, seed, e2e-local
-tests/                             Vitest unit tests
+scripts/                           bootstrap-env, setup-testnet, seed, e2e-refill, e2e-local
+tests/                             Vitest unit tests incl. refill.test.ts and archived testnet receipts
 spike/                             Original standalone testnet protocol spike
 DESIGN.md                          Design tokens and interface rules
 ```
+
+### Refill state machine
+
+- Booking view status: `standby` (setup confirmed, awaiting the browser player) → `approved` (player signature stored, desk may release; withdrawal returns to `standby`) → `checking` (desk released both checkouts; persisted before submission) → `resold` (exactly one successful receipt **and** the booker’s on-chain COURT balance verified at 1.0000000). An unreleased booking past its 20-minute deadline becomes `expired`; a release where every receipt is an included failure becomes `failed`.
+- Release intent (`released = true`) is saved before either transaction is submitted. Recovery only re-reads the same two signed transaction hashes from Horizon and never rebuilds a different transaction; an unavailable receipt stays `checking`.
+- `checkCheckout` validates the full envelope (tx source relay, terms-hash memo, timebounds, marker claim by the issuer, four 1 XLM player payments to the venue, one COURT payment from issuer to booker) in the browser before signing, on the server before attaching desk signatures, and again for both release transactions. Any mismatch stops approval.
+- A booking is derived from the browser’s random 256-bit session token (`sha256("lastcourt:session:" + token)`); the public booking id and offer never authenticate desk actions. The hosted flow assigns seven of the eight player seats and the original booker to server-derived testnet actors so one browser can play the player and desk; this scenario limitation is disclosed on every screen and in the README.
 
 ### Slot and group state machine
 
@@ -277,6 +308,7 @@ DESIGN.md                          Design tokens and interface rules
 | Method | Path | Purpose |
 |--------|------|---------|
 | `GET` | `/api/health` | Network, storage kind, demo availability. |
+| `POST` | `/api/refill` | Refill booking actions `prepare`, `approve`, `withdraw`, `release`, `check`; authenticated by the browser’s 64-hex session token. |
 | `GET` | `/api/slots` | Recent slots (most recent first). |
 | `POST` | `/api/slots` | Validate terms, create the 1-stroop lock on testnet, open lanes A and B. |
 | `GET` | `/api/slots/[id]` | Slot with bounded self-healing (retries stale/ready submits, reconciles consumed locks). |
@@ -292,13 +324,13 @@ DESIGN.md                          Design tokens and interface rules
 ## Security and trust model
 
 - **Testnet only.** Network passphrase is fixed to `Test SDF Network ; September 2015`; money is free test XLM worth nothing.
-- **No player funds are ever held by the server.** Player payments are sourced directly from each player's account to the venue address inside the atomic transaction. The claim agent and fee channels never receive player shares.
-- **Signatures are verified server-side.** The server checks the transaction hash, the seat address, and the Ed25519 signature over the exact unsigned transaction hash before storing a signature. The client cannot change the venue, amount, memo, or operations because any change alters the transaction hash.
-- **Terms are bound on-chain.** The lock memo and every group checkout memo contain the SHA-256 of the canonical terms, including the balance ID, venue address, court, start time, price, and slot ID.
+- **No player funds are ever held by the server.** Player payments are sourced directly from each player's account to the venue address inside the atomic transaction. The claim agent and fee channels never receive player shares. The refill credit (one COURT unit) is sourced from the club desk issuer inside the same atomic transaction, so it is issued only if the court resells.
+- **Signatures are verified server-side.** The server checks the transaction hash, the seat address, and the Ed25519 signature over the exact unsigned transaction hash before storing a signature. The client cannot change the venue, amount, memo, or operations because any change alters the transaction hash. In the refill flow the desk adds its release signatures only after `checkCheckout` re-validates both full envelopes.
+- **Terms are bound on-chain.** The lock memo and every group checkout memo contain the SHA-256 of the canonical terms, including the balance ID, venue address, court, start time, price, and slot ID. The refill setup and both group checkouts carry the SHA-256 of the canonical refill terms (booking, club, court, times, marker, venue, share, booker, issuer, credit, units).
 - **Burner keys stay in the browser.** New test wallets are generated client-side and stored only in `localStorage`; their secrets are never sent to the server. Freighter signs through the extension. The demo actor keys and server keys are derived from environment secrets and never sent to clients.
 - **No secrets in the repo.** `.env.local`, data files, and SPIKE generated keys are git-ignored. `.env.example` documents the variables without values.
-- **Bounded inputs.** Slot creation validates venue/court lengths, start time (future, within 180 days), price (0.1–1,000 XLM, up to 7 decimals), and Stellar public keys. Notes are capped at 240 characters. Join names are 1–24 characters. The legacy demo has a per-process cooldown. The refill is intended for local testing. Set resource limits before exposing the setup endpoint publicly.
-- **Known limits.** The app is a hackathon prototype on testnet: there is no mainnet deployment, no venue authentication/KYC, no production-grade distributed rate limiting (limits are per serverless instance), and no fiat on/off-ramp. Live state depends on the Vercel Blob store's availability. Stellar testnet Friendbot can be rate-limited; the deploy includes a small funder fallback for that case. This is not financial or legal advice, and no real-money use is intended.
+- **Bounded inputs.** Slot creation validates venue/court lengths, start time (future, within 180 days), price (0.1–1,000 XLM, up to 7 decimals), and Stellar public keys. Notes are capped at 240 characters. Join names are 1–24 characters. The legacy demo has a per-process cooldown. Refill actions require a 64-hex session token and a valid Stellar public key.
+- **Known limits.** The app is a hackathon prototype on testnet: there is no mainnet deployment, no venue authentication/KYC, no production-grade distributed rate limiting (limits are per serverless instance), and no fiat on/off-ramp. Live state depends on the Vercel Blob store's availability. Stellar testnet Friendbot can be rate-limited; the deploy includes a small funder fallback for that case. The public refill setup creates disposable testnet accounts per new browser session and has no per-IP setup limit; configure one before a wider release. The hosted refill scenario controls seven of the eight players, the original booker, the desk issuer and both relays from server-held testnet keys; one browser plays the remaining player and the desk. No real venue, calendar or redemption is connected, and the cancellation request is a scenario assumption. This is not financial or legal advice, and no real-money use is intended.
 
 ## License
 
